@@ -43,8 +43,28 @@ class PIDController():
         # self.prev_e_heading the previous error. But note that you
         # should be the one to update them also.
 
+        """
+        if delta_t > 2.0:
+            self.prev_int_heading = 0.0
+            self. prev_e_heading = 0.0
+            delta_t = 0.0
+        """
+
+        r_t = theta_ref
+        y_t = theta_curr
+
+        e_t = r_t - y_t
+
+        integral = self.prev_int_heading + e_t * delta_t
+        # np.clip(integral, -2.0, 2.0)
+
+        derivative = (e_t - self.prev_e_heading) / delta_t if delta_t > 0 else 0.0
+
         v = v_ref
-        omega = np.random.uniform(-8.0, 8.0)
+        omega = self.kp * e_t + self.ki * integral + self.kd * derivative
+
+        self.prev_e_heading = e_t
+        self.prev_int_heading = integral
         return v, omega
 
     def OffsetControl(self,
@@ -73,8 +93,21 @@ class PIDController():
         # self.prev_e_offset the previous error. But note that you
         # should be the one to update them also.
 
-        omega = np.random.uniform(-8.0, 8.0)
+        r_t = y_ref
+        y_t = y_curr
+
+        e_t = r_t + y_t
+
+        integral = self.prev_int_offset + e_t * delta_t
+        # np.clip(integral, -2.0, 2.0)
+
+        derivative = (e_t - self.prev_e_offset) / delta_t if delta_t > 0 else 0.0
+
         v = v_ref
+        omega = self.kp * e_t + self.ki * integral + self.kd * derivative
+
+        self.prev_e_offset = e_t
+        self.prev_int_offset = integral
         return v, omega
 
     def SetGains(self, kp: float, ki: float, kd: float) -> None:
